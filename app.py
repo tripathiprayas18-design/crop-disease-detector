@@ -20,83 +20,60 @@ LABELS_PATH = os.path.join(HERE, "labels.txt")
 
 st.set_page_config(page_title="Crop Disease Detector", page_icon="🌿", layout="centered")
 
-# ---------------- Theme: light green + gray, white text ----------------
-st.markdown(
-    """
+st.markdown("""
 <style>
-.stApp {
-    background: linear-gradient(135deg, #6FBF95 0%, #5F6B75 100%);
-    background-attachment: fixed;
-}
+.stApp { background: #000; }
 header[data-testid="stHeader"] { background: transparent; }
-.block-container { max-width: 760px; padding-top: 2rem; padding-bottom: 3rem; }
-
-/* white text everywhere */
-.stApp, .stApp h1, .stApp h2, .stApp h3, .stApp p, .stApp label,
-.stApp li, .stApp span, [data-testid="stCaptionContainer"],
-[data-testid="stImageCaption"] { color: #FFFFFF !important; }
-
-/* header */
-.hero { text-align: center; margin-bottom: 1.2rem; }
-.hero h1 { font-size: 2.4rem; font-weight: 800; margin: 0; text-shadow: 0 2px 6px rgba(0,0,0,0.25); }
-.hero p { font-size: 1.05rem; opacity: 0.95; margin-top: 0.4rem; }
-
-/* cards */
-.card {
-    background: rgba(38, 46, 52, 0.55);
-    border: 1px solid rgba(255, 255, 255, 0.20);
-    border-radius: 16px;
-    padding: 1.1rem 1.4rem;
-    margin: 0.9rem 0;
-}
-.card h3 { margin: 0 0 0.6rem 0; font-size: 1.15rem; }
-
-/* result */
-.pill {
-    display: inline-block; padding: 0.2rem 0.8rem; border-radius: 999px;
-    background: rgba(255, 255, 255, 0.22); font-weight: 600; font-size: 0.9rem;
-}
-.result-name { font-size: 1.5rem; font-weight: 800; margin: 0.5rem 0 0.1rem 0; }
-.result-conf { font-size: 1rem; opacity: 0.95; }
-.bar-row { margin: 0.7rem 0; }
-.bar-label { display: flex; justify-content: space-between; font-size: 0.98rem; margin-bottom: 0.25rem; }
-.bar-track { background: rgba(255, 255, 255, 0.22); border-radius: 999px; height: 12px; overflow: hidden; }
-.bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #C9F5DC, #FFFFFF); }
-
-/* supported crops list */
-.crop-list { columns: 2; column-gap: 2rem; margin: 0; padding-left: 1.2rem; }
-.crop-list li { margin-bottom: 0.35rem; font-size: 1.02rem; }
-
-/* tabs */
-.stTabs [data-baseweb="tab"] p { color: #FFFFFF !important; font-weight: 600; }
-.stTabs [data-baseweb="tab-highlight"] { background: #FFFFFF; }
-.stTabs [data-baseweb="tab-border"] { background: rgba(255, 255, 255, 0.25); }
-
-/* uploader + camera */
-[data-testid="stFileUploaderDropzone"] {
-    background: rgba(38, 46, 52, 0.55);
-    border: 1px dashed rgba(255, 255, 255, 0.65);
-    border-radius: 14px;
-}
-[data-testid="stFileUploaderDropzone"] * { color: #FFFFFF !important; }
-[data-testid="stFileUploaderDropzone"] button,
-[data-testid="stCameraInput"] button {
-    background: rgba(38, 46, 52, 0.85) !important;
-    color: #FFFFFF !important;
-    border: 1px solid #FFFFFF !important;
-    border-radius: 10px;
-}
-[data-testid="stFileUploaderFile"] * { color: #FFFFFF !important; }
-[data-testid="stCameraInput"] label { color: #FFFFFF !important; }
-
-.footer-note { font-size: 0.85rem; opacity: 0.9; text-align: center; margin-top: 1.5rem; }
+.block-container { max-width: 760px; padding-top: 2rem; }
+.stApp, .stApp h1, .stApp h3, .stApp p, .stApp label, .stApp li, .stApp span { color: #E8FBEF !important; }
+.stApp h1 { color: #3DDC84 !important; text-align: center; }
+.card { background: #07150D; border: 1px solid #1F6B42; border-radius: 12px; padding: 1rem 1.3rem; margin: .8rem 0; }
+.card h3 { color: #3DDC84 !important; font-size: 1.15rem; margin: 0 0 .5rem; }
+.name { font-size: 1.5rem; font-weight: 800; }
+.track { background: #143823; border-radius: 99px; height: 10px; margin: .2rem 0 .7rem; }
+.fill { background: #3DDC84; border-radius: 99px; height: 10px; }
+.row { display: flex; justify-content: space-between; gap: 1rem; }
+[data-testid="stFileUploaderDropzone"] { background: #07150D; border: 1px dashed #3DDC84; }
+[data-testid="stFileUploaderDropzone"] button, [data-testid="stCameraInput"] button {
+    background: #0F3D24 !important; border: 1px solid #3DDC84 !important; }
+.stTabs [data-baseweb="tab-highlight"] { background: #3DDC84; }
 </style>
-""",
-    unsafe_allow_html=True,
-)
+""", unsafe_allow_html=True)
+
+# Keyword in the disease name -> precautions. Order matters: specific names come first.
+PRECAUTIONS = [
+    ("apple scab", ["Rake and destroy fallen leaves.", "Prune for airflow.", "Plant scab-resistant varieties."]),
+    ("black rot", ["Remove mummified fruit and dead wood.", "Prune infected parts.", "Keep the canopy open and dry."]),
+    ("cedar", ["Remove nearby juniper/cedar galls where possible.", "Choose resistant apple varieties.", "Watch leaves closely in spring."]),
+    ("powdery mildew", ["Space plants for airflow.", "Avoid excess nitrogen.", "Remove badly affected leaves."]),
+    ("cercospora", ["Rotate away from maize.", "Clear or bury crop residue.", "Use tolerant hybrids."]),
+    ("northern leaf blight", ["Use resistant hybrids.", "Rotate crops.", "Manage leftover residue."]),
+    ("esca", ["Prune in dry weather with clean tools.", "Remove dead wood and badly affected vines.", "Protect large pruning cuts."]),
+    ("isariopsis", ["Remove infected and fallen leaves.", "Open the canopy.", "Avoid wetting the foliage."]),
+    ("citrus greening", ["There is no cure; report it to your agriculture office.", "Control the citrus psyllid insect.", "Use certified disease-free saplings."]),
+    ("bacterial spot", ["Use clean seed and seedlings.", "Do not work among wet plants.", "Rotate crops and avoid overhead watering."]),
+    ("early blight", ["Remove lower infected leaves.", "Mulch to stop soil splash.", "Rotate crops and keep plants well fed."]),
+    ("late blight", ["Act quickly: it spreads fast in cool, wet weather.", "Destroy infected plants.", "Use healthy seed and avoid overhead watering."]),
+    ("leaf scorch", ["Remove infected leaves.", "Water at the base.", "Renew old, crowded beds."]),
+    ("leaf mold", ["Lower humidity and ventilate.", "Water at the base.", "Remove infected leaves."]),
+    ("septoria", ["Remove infected leaves or residue.", "Rotate crops.", "Use resistant varieties."]),
+    ("spider mites", ["Check leaf undersides.", "Wash mites off with water.", "Avoid dust and drought stress."]),
+    ("target spot", ["Improve airflow.", "Remove infected leaves and residue.", "Avoid long periods of leaf wetness."]),
+    ("yellow leaf curl", ["Control whiteflies with nets or sticky traps.", "Pull out infected plants.", "Use resistant varieties."]),
+    ("mosaic", ["Remove infected plants.", "Wash hands and disinfect tools.", "Do not handle tobacco before touching plants."]),
+    ("stripe rust", ["Scout often in cool, moist weather.", "Grow resistant varieties.", "Report spreading patches early."]),
+    ("brown rust", ["Grow resistant varieties.", "Remove volunteer wheat.", "Avoid late sowing and excess nitrogen."]),
+    ("rust", ["Grow resistant varieties.", "Scout regularly.", "Remove badly infected leaves."]),
+    ("bacterial blight", ["Drain the field between irrigations.", "Avoid excess nitrogen.", "Use clean seed and resistant varieties."]),
+    ("brown spot", ["Correct soil nutrient shortages.", "Use clean, treated seed.", "Avoid water stress."]),
+    ("blast", ["Avoid excess nitrogen.", "Keep water steady in the field.", "Use resistant varieties."]),
+    ("tungro", ["Control green leafhoppers.", "Remove infected plants and stubble.", "Sow together with neighbouring fields."]),
+    ("manganese", ["Test the soil.", "Improve drainage and avoid overwatering.", "Repot in fresh mix and pause micronutrient feeds."]),
+    ("bacterial wilt", ["Isolate the plant.", "Discard rotting parts and old soil.", "Disinfect tools and pots."]),
+]
+EXPERT = "For chemical treatment and doses, ask your local Krishi Vigyan Kendra or an agronomist."
 
 
-# ---------------- Model helpers ----------------
 @st.cache_resource
 def load_model():
     interp = Interpreter(model_path=MODEL_PATH)
@@ -106,68 +83,53 @@ def load_model():
     return interp, labels
 
 
-def crop_name(label: str) -> str:
-    """'Cherry_(including_sour)___Powdery_mildew' -> 'Cherry'"""
-    c = label.split("___")[0].replace("_", " ").strip()
-    c = re.sub(r"\s*\(including sour\)", "", c)
-    if "," in c:  # 'Pepper, bell' -> 'Pepper (bell)'
+def crop_name(label):
+    c = label.split("___")[0].replace("_", " ")
+    c = re.sub(r"\s*\(including sour\)", "", c).strip()
+    if "," in c:
         a, b = c.split(",", 1)
         c = f"{a.strip()} ({b.strip()})"
     return c
 
 
-def pretty(label: str) -> str:
-    _, _, disease = label.partition("___")
-    disease = disease.replace("_", " ").strip()
-    return f"{crop_name(label)} - {disease}" if disease else crop_name(label)
+def disease_name(label):
+    return label.partition("___")[2].replace("_", " ").strip()
 
 
-def predict(interp, labels, img: Image.Image):
+def precautions(label):
+    d = disease_name(label).lower()
+    if "healthy" in d:
+        return ["The leaf looks healthy.", "Keep monitoring.", "Maintain good watering and spacing."]
+    for key, tips in PRECAUTIONS:
+        if key in d:
+            return tips + [EXPERT]
+    return ["Remove badly infected leaves.", "Keep plants well spaced.", EXPERT]
+
+
+def predict(interp, labels, img):
     img = ImageOps.exif_transpose(img).convert("RGB").resize((IMG, IMG))
     x = np.asarray(img, dtype=np.float32)[None]  # raw 0-255, model rescales inside
-    inp = interp.get_input_details()[0]
-    out = interp.get_output_details()[0]
-    interp.set_tensor(inp["index"], x)
+    interp.set_tensor(interp.get_input_details()[0]["index"], x)
     interp.invoke()
-    probs = interp.get_tensor(out["index"])[0]
-    top = np.argsort(probs)[::-1][:3]
-    return [(labels[i], float(probs[i])) for i in top]
+    probs = interp.get_tensor(interp.get_output_details()[0]["index"])[0]
+    return [(labels[i], float(probs[i])) for i in np.argsort(probs)[::-1][:3]]
 
 
-GENERAL_TIP = (
-    "Remove and destroy badly infected leaves, avoid watering from above, keep plants "
-    "well spaced for airflow, and rotate crops. For the right treatment, ask your local "
-    "agriculture office (Krishi Vigyan Kendra) or an agronomist."
-)
+def card(title, body):
+    st.markdown(f'<div class="card"><h3>{title}</h3>{body}</div>', unsafe_allow_html=True)
 
 
-def advice(label: str, conf: float) -> str:
-    if "healthy" in label.lower():
-        text = "The leaf looks healthy. Keep monitoring and maintain good watering and spacing."
-    else:
-        text = GENERAL_TIP
-    if conf < 0.6:
-        text = ("Low confidence. Retake the photo (one leaf, good daylight, plain background). "
-                + text)
-    return text
-
-
-# ---------------- UI ----------------
-st.markdown(
-    """
-<div class="hero">
-  <h1>🌿 Crop Disease Detector</h1>
-  <p>Take or upload a photo of a <b>single leaf</b> and get an instant diagnosis.</p>
-</div>
-""",
-    unsafe_allow_html=True,
-)
+st.title("🌿 Crop Disease Detector")
+st.write("Take or upload a photo of a **single leaf** to get a diagnosis and precautions.")
 
 if not (os.path.exists(MODEL_PATH) and os.path.exists(LABELS_PATH)):
-    st.error("Model files not found. Add `crop_model.tflite` and `labels.txt` next to `app.py`.")
+    st.error("Add `crop_model.tflite` and `labels.txt` next to `app.py`.")
     st.stop()
 
 interp, labels = load_model()
+if interp.get_output_details()[0]["shape"][-1] != len(labels):
+    st.error("The model and labels.txt don't match. Upload both from the same training run.")
+    st.stop()
 
 tab_upload, tab_camera = st.tabs(["📁 Upload", "📷 Camera"])
 with tab_upload:
@@ -177,50 +139,33 @@ with tab_camera:
 
 file = up or cam
 if file is not None:
-    image = Image.open(file)
+    try:
+        image = Image.open(file)
+        image.load()
+    except Exception:
+        st.error("That image could not be read. Try another photo.")
+        st.stop()
     st.image(image, caption="Your photo")
     with st.spinner("Analysing..."):
         results = predict(interp, labels, image)
 
     best, conf = results[0]
-    healthy = "healthy" in best.lower()
-    badge = "✅ Healthy" if healthy else "⚠️ Disease detected"
+    status = "✅ Healthy" if "healthy" in best.lower() else "⚠️ Disease detected"
+    card(status, f'<div class="name">{html.escape(crop_name(best))}: {html.escape(disease_name(best))}</div>'
+                 f"<div>{conf:.0%} confident</div>")
+    if conf < 0.6:
+        st.warning("Low confidence. Retake the photo: one leaf, daylight, plain background.")
 
-    st.markdown(
-        f"""
-<div class="card">
-  <span class="pill">{badge}</span>
-  <div class="result-name">{html.escape(pretty(best))}</div>
-  <div class="result-conf">{conf:.0%} confident</div>
-</div>
-""",
-        unsafe_allow_html=True,
-    )
+    card("Precautions", "<ul>" + "".join(f"<li>{html.escape(t)}</li>" for t in precautions(best)) + "</ul>")
 
-    bars = "".join(
-        f"""<div class="bar-row">
-  <div class="bar-label"><span>{html.escape(pretty(n))}</span><span>{p:.1%}</span></div>
-  <div class="bar-track"><div class="bar-fill" style="width:{min(max(p, 0.0), 1.0) * 100:.1f}%"></div></div>
-</div>"""
-        for n, p in results
-    )
-    st.markdown(f'<div class="card"><h3>Top 3 predictions</h3>{bars}</div>', unsafe_allow_html=True)
+    card("Top 3 predictions", "".join(
+        f'<div class="row"><span>{html.escape(crop_name(n))}: {html.escape(disease_name(n))}</span>'
+        f'<span>{p:.1%}</span></div><div class="track"><div class="fill" style="width:{p * 100:.1f}%"></div></div>'
+        for n, p in results))
 
-    st.markdown(
-        f'<div class="card"><h3>Advice</h3><div>{html.escape(advice(best, conf))}</div></div>',
-        unsafe_allow_html=True,
-    )
-
-# Supported crops: a clean list (crops only, no diseases)
 crops = sorted({crop_name(l) for l in labels})
-items = "".join(f"<li>{html.escape(c)}</li>" for c in crops)
-st.markdown(
-    f'<div class="card"><h3>🌱 Supported crops ({len(crops)})</h3><ul class="crop-list">{items}</ul></div>',
-    unsafe_allow_html=True,
-)
+card(f"🌱 Supported crops ({len(crops)})",
+     '<ul style="columns:2">' + "".join(f"<li>{html.escape(c)}</li>" for c in crops) + "</ul>")
 
-st.markdown(
-    '<div class="footer-note">Trained on the PlantVillage dataset (lab-style photos), so accuracy '
-    "drops on messy field photos. This is a decision aid, not a substitute for expert advice.</div>",
-    unsafe_allow_html=True,
-)
+st.caption("Trained on PlantVillage plus additional crop images. Accuracy drops on messy field "
+           "photos. This is a decision aid, not a substitute for expert advice.")
